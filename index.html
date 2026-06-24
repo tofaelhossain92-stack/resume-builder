@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Resume Builder — Tofael Hossain</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#FAF8F5;
+    --ink:#1B2430;
+    --accent:#3D7A8C;
+    --gray:#8B8B8B;
+    --line:#E3DFD8;
+    --panel:#F2EEE7;
+    --app-bg:#EDEAE3;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  body{
+    background:var(--app-bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ============ APP SHELL (hidden on print) ============ */
+  .app{
+    display:grid;
+    grid-template-columns:380px 1fr;
+    min-height:100vh;
+  }
+
+  .editor{
+    background:#fff;
+    border-right:1px solid var(--line);
+    padding:28px 26px 80px;
+    overflow-y:auto;
+    max-height:100vh;
+  }
+  .editor-title{
+    font-family:'Fraunces',serif;
+    font-size:22px;
+    font-weight:600;
+    margin-bottom:4px;
+  }
+  .editor-sub{
+    font-size:13px;
+    color:var(--gray);
+    margin-bottom:24px;
+  }
+
+  .style-switch{
+    display:flex;
+    gap:8px;
+    margin-bottom:24px;
+  }
+  .style-btn{
+    flex:1;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:6px;
+    font-size:13px;
+    font-weight:500;
+    color:var(--gray);
+    cursor:pointer;
+    transition:all .15s;
+  }
+  .style-btn.active{
+    border-color:var(--accent);
+    color:var(--accent);
+    background:#EEF5F6;
+  }
+
+  .field-group{
+    margin-bottom:22px;
+    padding-bottom:18px;
+    border-bottom:1px solid var(--line);
+  }
+  .field-group:last-child{border-bottom:none;}
+  .group-label{
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--accent);
+    font-weight:600;
+    margin-bottom:12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+
+  label.field-label{
+    display:block;
+    font-size:12px;
+    color:var(--gray);
+    margin-bottom:4px;
+    margin-top:10px;
+  }
+  input[type=text], input[type=email], input[type=tel], textarea{
+    width:100%;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:5px;
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    color:var(--ink);
+    background:#FCFBF9;
+  }
+  input:focus, textarea:focus{
+    outline:none;
+    border-color:var(--accent);
+    background:#fff;
+  }
+  textarea{resize:vertical; min-height:54px; line-height:1.5;}
+
+  .role-entry{
+    background:var(--panel);
+    border-radius:6px;
+    padding:14px;
+    margin-bottom:10px;
+    position:relative;
+  }
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+
+  .btn-small{
+    font-size:12px;
+    color:var(--accent);
+    background:none;
+    border:none;
+    cursor:pointer;
+    font-weight:500;
+    padding:0;
+  }
+  .btn-remove{
+    position:absolute;
+    top:10px; right:10px;
+    font-size:11px;
+    color:#B5524E;
+    background:none;
+    border:none;
+    cursor:pointer;
+  }
+  .btn-add{
+    width:100%;
+    padding:9px;
+    border:1px dashed var(--line);
+    background:none;
+    border-radius:6px;
+    color:var(--accent);
+    font-size:13px;
+    font-weight:500;
+    cursor:pointer;
+    margin-top:6px;
+  }
+  .btn-add:hover{background:var(--panel);}
+
+  .bullet-row{
+    display:flex;
+    gap:6px;
+    margin-top:6px;
+    align-items:flex-start;
+  }
+  .bullet-row textarea{flex:1; min-height:40px;}
+  .bullet-row .btn-remove{position:static; padding-top:8px;}
+
+  .export-bar{
+    position:sticky;
+    bottom:-80px;
+    margin-top:20px;
+    padding-top:16px;
+  }
+  .btn-export{
+    width:100%;
+    padding:13px;
+    background:var(--ink);
+    color:#fff;
+    border:none;
+    border-radius:7px;
+    font-size:14px;
+    font-weight:500;
+    cursor:pointer;
+    letter-spacing:0.01em;
+  }
+  .btn-export:hover{background:var(--accent);}
+  .save-note{
+    font-size:11.5px;
+    color:var(--gray);
+    text-align:center;
+    margin-top:8px;
+  }
+  .sync-dot{
+    display:inline-block;
+    width:6px; height:6px;
+    border-radius:50%;
+    background:#9CB89C;
+    margin-right:5px;
+    vertical-align:1px;
+  }
+  .sync-dot.syncing{background:#D9B05B;}
+  .sync-dot.error{background:#C4756F;}
+
+  /* ============ PREVIEW PANE ============ */
+  .preview-pane{
+    background:var(--app-bg);
+    padding:40px;
+    overflow-y:auto;
+    max-height:100vh;
+    display:flex;
+    justify-content:center;
+  }
+  .sheet{
+    background:var(--bg);
+    width:760px;
+    min-height:1000px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06);
+    padding:64px 56px;
+  }
+
+  /* ============ RESUME CONTENT (shared) ============ */
+  .r-name{font-family:'Fraunces',serif; font-weight:500; font-size:44px; letter-spacing:-0.01em; line-height:1.05; color:var(--ink);}
+  .r-role{font-family:'Fraunces',serif; font-style:italic; font-weight:400; font-size:19px; color:var(--accent); margin-top:6px;}
+  .r-meta{margin-top:16px; display:flex; flex-wrap:wrap; gap:16px; font-size:12.5px; color:var(--gray);}
+  .r-meta span{position:relative; padding-right:16px;}
+  .r-meta span:not(:last-child)::after{content:""; position:absolute; right:0; top:50%; width:3px; height:3px; background:var(--line); border-radius:50%; transform:translateY(-50%);}
+
+  .r-eyebrow{font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:10px;}
+  .r-eyebrow::after{content:""; flex:1; height:1px; background:var(--line);}
+
+  .r-section{margin-bottom:30px;}
+  .r-summary{font-family:'Fraunces',serif; font-weight:300; font-size:19px; line-height:1.5; color:var(--ink); border-left:2px solid var(--accent); padding-left:20px;}
+
+  .r-strengths{display:grid; grid-template-columns:1fr 1fr; gap:16px 28px;}
+  .r-strength{font-size:13.5px; line-height:1.5; padding-top:12px; border-top:1px solid var(--line);}
+  .r-strength b{display:block; font-family:'Fraunces',serif; font-weight:500; font-size:15px; margin-bottom:3px;}
+
+  .r-rail{padding-left:24px; border-left:1.5px solid var(--line);}
+  .r-role-block{position:relative; margin-bottom:30px;}
+  .r-role-block:last-child{margin-bottom:0;}
+  .r-role-block::before{content:""; position:absolute; left:-29px; top:5px; width:8px; height:8px; border-radius:50%; background:var(--bg); border:2px solid var(--accent);}
+  .r-role-row{display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:6px; margin-bottom:3px;}
+  .r-role-title{font-family:'Fraunces',serif; font-weight:500; font-size:17px;}
+  .r-role-company{font-weight:400; color:var(--gray); font-size:13.5px;}
+  .r-role-dates{font-size:11.5px; color:var(--gray); white-space:nowrap;}
+  .r-role-bullets{margin-top:8px; list-style:none;}
+  .r-role-bullets li{font-size:13.5px; line-height:1.55; padding-left:14px; position:relative; margin-bottom:5px;}
+  .r-role-bullets li::before{content:""; position:absolute; left:0; top:7px; width:5px; height:1.5px; background:var(--accent);}
+
+  .r-skills-grid{display:grid; grid-template-columns:118px 1fr; gap:10px 18px;}
+  .r-skill-label{font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--gray); padding-top:2px;}
+  .r-skill-value{font-size:13.5px; line-height:1.55;}
+
+  .r-footer-row{display:grid; grid-template-columns:1fr 1fr; gap:24px;}
+  .r-foot-card{background:var(--panel); border-radius:4px; padding:16px 18px;}
+  .r-foot-card .r-eyebrow{margin-bottom:8px;}
+  .r-foot-card .r-eyebrow::after{display:none;}
+  .r-foot-card p{font-size:13px; line-height:1.5;}
+  .r-foot-card .highlight{color:var(--accent); font-weight:600;}
+
+  /* ============ STYLE B: structured / sidebar-less, left-rule sections ============ */
+  .sheet.style-b .r-name{font-family:'Inter',sans-serif; font-weight:600; font-size:36px; letter-spacing:-0.01em;}
+  .sheet.style-b .r-role{font-family:'Inter',sans-serif; font-style:normal; font-weight:500; font-size:15px; text-transform:uppercase; letter-spacing:0.04em;}
+  .sheet.style-b .r-summary{font-family:'Inter',sans-serif; font-weight:400; font-size:14.5px; border-left:3px solid var(--ink); background:var(--panel); padding:16px 20px; border-radius:0 6px 6px 0;}
+  .sheet.style-b .r-role-title{font-family:'Inter',sans-serif; font-weight:600; font-size:15.5px;}
+  .sheet.style-b .r-strength b{font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;}
+  .sheet.style-b .r-eyebrow{color:var(--ink); font-weight:700;}
+  .sheet.style-b .r-rail{border-left:2px solid var(--ink);}
+  .sheet.style-b .r-role-block::before{border-color:var(--ink);}
+
+  @media print{
+    body{background:#fff; margin:0;}
+    .app{display:none !important; height:0 !important; min-height:0 !important;}
+    .editor, .preview-pane{display:none !important;}
+    .print-sheet{display:block !important; box-shadow:none; width:auto; padding:0.3in 0.5in; margin:0;}
+  }
+  .print-sheet{display:none;}
+
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr;}
+    .preview-pane{display:none;}
+    .editor{max-height:none;}
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- ===================== EDITOR ===================== -->
+  <div class="editor">
+    <div class="editor-title">Resume builder</div>
+    <div class="editor-sub">Edit your info — preview updates live, saved automatically.</div>
+
+    <div class="style-switch">
+      <button class="style-btn active" data-style="a" onclick="setStyle('a')">Editorial</button>
+      <button class="style-btn" data-style="b" onclick="setStyle('b')">Structured</button>
+    </div>
+
+    <div class="field-group">
+      <div class="group-label">Basics</div>
+      <label class="field-label">Full name</label>
+      <input type="text" id="f-name" oninput="update()">
+      <label class="field-label">Target role / title</label>
+      <input type="text" id="f-title" oninput="update()">
+      <div class="row2">
+        <div><label class="field-label">Location</label><input type="text" id="f-location" oninput="update()"></div>
+        <div><label class="field-label">Work status</label><input type="text" id="f-status" oninput="update()"></div>
+      </div>
+      <div class="row2">
+        <div><label class="field-label">Email</label><input type="email" id="f-email" oninput="update()"></div>
+        <div><label class="field-label">Phone</label><input type="tel" id="f-phone" oninput="update()"></div>
+      </div>
+      <label class="field-label">LinkedIn URL</label>
+      <input type="text" id="f-linkedin" oninput="update()">
+      <label class="field-label">Availability tag (shown in header)</label>
+      <input type="text" id="f-availtag" oninput="update()">
+    </div>
+
+    <div class="field-group">
+      <div class="group-label">Summary</div>
+      <textarea id="f-summary" oninput="update()" style="min-height:90px;"></textarea>
+    </div>
+
+    <div class="field-group">
+      <div class="group-label">Key strengths <button class="btn-small" onclick="addStrength()">+ Add</button></div>
+      <div id="strengths-list"></div>
+    </div>
+
+    <div class="field-group">
+      <div class="group-label">Experience <button class="btn-small" onclick="addRole()">+ Add role</button></div>
+      <div id="roles-list"></div>
+    </div>
+
+    <div class="field-group">
+      <div class="group-label">Skills</div>
+      <label class="field-label">Communication</label>
+      <textarea id="f-skill-comm" oninput="update()"></textarea>
+      <label class="field-label">Technical</label>
+      <textarea id="f-skill-tech" oninput="update()"></textarea>
+      <label class="field-label">Languages</label>
+      <textarea id="f-skill-lang" oninput="update()"></textarea>
+    </div>
+
+    <div class="field-group">
+      <div class="group-label">Education</div>
+      <input type="text" id="f-education" oninput="update()">
+    </div>
+
+    <div class="field-group">
+      <div class="group-label">Availability note</div>
+      <textarea id="f-availnote" oninput="update()"></textarea>
+    </div>
+
+    <div class="export-bar">
+      <button class="btn-export" onclick="exportPDF()">Export as PDF</button>
+      <div class="save-note" id="sync-status"><span class="sync-dot" id="sync-dot"></span><span id="sync-text">Synced</span></div>
+    </div>
+  </div>
+
+  <!-- ===================== LIVE PREVIEW ===================== -->
+  <div class="preview-pane">
+    <div class="sheet" id="sheet"></div>
+  </div>
+</div>
+
+<!-- ===================== PRINT-ONLY CLONE ===================== -->
+<div class="print-sheet sheet" id="print-sheet"></div>
+
+<script>
+const DEFAULT_DATA = {
+  style: 'a',
+  name: 'Md Tofael Hossain',
+  title: 'Customer Support Specialist — Remote Chat & Email',
+  location: 'Edmonton, Alberta, Canada',
+  status: 'Permanent Resident of Canada',
+  email: 'tofaelhossain92@gmail.com',
+  phone: '(780) 599-4240',
+  linkedin: 'linkedin.com/in/tofaelhossain',
+  availtag: 'Evenings & weekends',
+  summary: "Ten-plus years keeping clients calm, informed, and taken care of through busy, deadline-driven projects — now looking to bring that same patience and clear communication to a remote customer support team, part-time in the evenings. Comfortable learning new software quickly, typing fast and accurately, and staying composed when things get hectic.",
+  strengths: [
+    { title: 'Clear communication', body: 'Explains solutions simply, in writing or by voice, even to non-technical clients.' },
+    { title: 'Calm under pressure', body: 'Years of experience de-escalating frustrated clients and turning tense moments around.' },
+    { title: 'Fast with new tools', body: 'Comfortable picking up ticketing, chat, and CRM platforms quickly.' },
+    { title: 'Reliable multitasker', body: 'Holds several conversations and priorities at once without dropping a detail.' },
+  ],
+  roles: [
+    { title: 'Digital Project Manager', company: 'Lift Interactive', dates: 'Apr 2025 – Present', location: 'Edmonton, AB',
+      bullets: [
+        'Primary point of contact for clients across multiple active projects — by phone, email, and chat',
+        'Resolves day-to-day issues in real time, coordinating between clients and internal teams',
+        'Tracks every request and follow-up closely so nothing falls through the cracks'
+      ]},
+    { title: 'Former COO & Technical Project Manager', company: 'TechCare Inc.', dates: 'May 2019 – Jan 2025', location: 'Edmonton, AB',
+      bullets: [
+        'Managed client relationships and communications for a remote tech services company',
+        'Built business requirements processes to capture client needs accurately and promptly'
+      ]},
+    { title: 'Senior Product Designer & Project Coordinator', company: 'EasyJobs', dates: 'Feb 2018 – Jun 2020', location: 'Remote',
+      bullets: [
+        'Coordinated directly with users to gather feedback and resolve usability issues — lifted engagement 40%',
+        'Worked cross-functionally with developers to launch user-centred features on tight timelines'
+      ]},
+  ],
+  skillComm: 'Written & verbal communication, active listening, de-escalation, client relationship management',
+  skillTech: 'Fast/accurate typing, G Suite, Slack, Teamwork, Figma — comfortable learning new software quickly',
+  skillLang: 'English (full professional proficiency), Bengali (native / bilingual)',
+  education: 'BSc in Computer Science and Engineering',
+  availnote: 'Evenings & weekends · part-time · fully remote, with reliable home internet and a quiet workspace.'
+};
+
+const SUPABASE_URL = 'https://ajaisvtbylnpqenooaxh.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqYWlzdnRieWxucHFlbm9vYXhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMjM5NDQsImV4cCI6MjA5Nzg5OTk0NH0.0K1LtJLpLMBB8NnUqhisSu-zGTw3-4azpARmx0GifiM';
+const ROW_ID = 'tofael';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let saveTimer = null;
+
+function setSyncStatus(state){
+  const dot = document.getElementById('sync-dot');
+  const text = document.getElementById('sync-text');
+  if(!dot) return;
+  dot.className = 'sync-dot' + (state==='syncing' ? ' syncing' : state==='error' ? ' error' : '');
+  text.textContent = state==='syncing' ? 'Syncing…' : state==='error' ? 'Sync failed — retrying' : state==='loading' ? 'Loading your data…' : 'Synced across devices';
+}
+
+async function loadData(){
+  setSyncStatus('loading');
+  try{
+    const { data: rows, error } = await sb.from('resume_data').select('data').eq('id', ROW_ID).maybeSingle();
+    if(error) throw error;
+    if(rows && rows.data){
+      data = rows.data;
+    } else {
+      data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      await sb.from('resume_data').upsert({ id: ROW_ID, data: data });
+    }
+    setSyncStatus('synced');
+  }catch(e){
+    console.error('Load failed, using local defaults', e);
+    setSyncStatus('error');
+  }
+  populateForm();
+  renderSheet();
+}
+
+function saveData(){
+  setSyncStatus('syncing');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try{
+      const { error } = await sb.from('resume_data').upsert({ id: ROW_ID, data: data, updated_at: new Date().toISOString() });
+      if(error) throw error;
+      setSyncStatus('synced');
+    }catch(e){
+      console.error('Save failed', e);
+      setSyncStatus('error');
+    }
+  }, 500);
+}
+
+function populateForm(){
+  document.getElementById('f-name').value = data.name;
+  document.getElementById('f-title').value = data.title;
+  document.getElementById('f-location').value = data.location;
+  document.getElementById('f-status').value = data.status;
+  document.getElementById('f-email').value = data.email;
+  document.getElementById('f-phone').value = data.phone;
+  document.getElementById('f-linkedin').value = data.linkedin;
+  document.getElementById('f-availtag').value = data.availtag;
+  document.getElementById('f-summary').value = data.summary;
+  document.getElementById('f-skill-comm').value = data.skillComm;
+  document.getElementById('f-skill-tech').value = data.skillTech;
+  document.getElementById('f-skill-lang').value = data.skillLang;
+  document.getElementById('f-education').value = data.education;
+  document.getElementById('f-availnote').value = data.availnote;
+  renderStrengthsForm();
+  renderRolesForm();
+  setStyle(data.style || 'a', false);
+}
+
+function renderStrengthsForm(){
+  const el = document.getElementById('strengths-list');
+  el.innerHTML = data.strengths.map((s,i)=>`
+    <div class="role-entry">
+      <button class="btn-remove" onclick="removeStrength(${i})">Remove</button>
+      <label class="field-label" style="margin-top:0;">Title</label>
+      <input type="text" value="${esc(s.title)}" oninput="data.strengths[${i}].title=this.value; update()">
+      <label class="field-label">Description</label>
+      <textarea oninput="data.strengths[${i}].body=this.value; update()" style="min-height:40px;">${esc(s.body)}</textarea>
+    </div>
+  `).join('');
+}
+function addStrength(){
+  data.strengths.push({title:'New strength', body:'Describe it here.'});
+  renderStrengthsForm(); update();
+}
+function removeStrength(i){
+  data.strengths.splice(i,1);
+  renderStrengthsForm(); update();
+}
+
+function renderRolesForm(){
+  const el = document.getElementById('roles-list');
+  el.innerHTML = data.roles.map((r,i)=>`
+    <div class="role-entry">
+      <button class="btn-remove" onclick="removeRole(${i})">Remove</button>
+      <label class="field-label" style="margin-top:0;">Job title</label>
+      <input type="text" value="${esc(r.title)}" oninput="data.roles[${i}].title=this.value; update()">
+      <label class="field-label">Company</label>
+      <input type="text" value="${esc(r.company)}" oninput="data.roles[${i}].company=this.value; update()">
+      <div class="row2">
+        <div><label class="field-label">Dates</label><input type="text" value="${esc(r.dates)}" oninput="data.roles[${i}].dates=this.value; update()"></div>
+        <div><label class="field-label">Location</label><input type="text" value="${esc(r.location)}" oninput="data.roles[${i}].location=this.value; update()"></div>
+      </div>
+      <label class="field-label">Bullets</label>
+      <div id="bullets-${i}">
+        ${r.bullets.map((b,j)=>`
+          <div class="bullet-row">
+            <textarea oninput="data.roles[${i}].bullets[${j}]=this.value; update()">${esc(b)}</textarea>
+            <button class="btn-remove" onclick="removeBullet(${i},${j})">×</button>
+          </div>
+        `).join('')}
+      </div>
+      <button class="btn-add" onclick="addBullet(${i})" style="margin-top:8px;">+ Add bullet</button>
+    </div>
+  `).join('');
+}
+function addRole(){
+  data.roles.push({title:'New role', company:'Company', dates:'', location:'', bullets:['Describe what you did.']});
+  renderRolesForm(); update();
+}
+function removeRole(i){
+  data.roles.splice(i,1);
+  renderRolesForm(); update();
+}
+function addBullet(i){
+  data.roles[i].bullets.push('New bullet point.');
+  renderRolesForm(); update();
+}
+function removeBullet(i,j){
+  data.roles[i].bullets.splice(j,1);
+  renderRolesForm(); update();
+}
+
+function esc(s){
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function readFormIntoData(){
+  data.name = document.getElementById('f-name').value;
+  data.title = document.getElementById('f-title').value;
+  data.location = document.getElementById('f-location').value;
+  data.status = document.getElementById('f-status').value;
+  data.email = document.getElementById('f-email').value;
+  data.phone = document.getElementById('f-phone').value;
+  data.linkedin = document.getElementById('f-linkedin').value;
+  data.availtag = document.getElementById('f-availtag').value;
+  data.summary = document.getElementById('f-summary').value;
+  data.skillComm = document.getElementById('f-skill-comm').value;
+  data.skillTech = document.getElementById('f-skill-tech').value;
+  data.skillLang = document.getElementById('f-skill-lang').value;
+  data.education = document.getElementById('f-education').value;
+  data.availnote = document.getElementById('f-availnote').value;
+}
+
+function renderSheet(){
+  const html = `
+    <div class="r-header">
+      <div class="r-name">${esc(data.name)}</div>
+      <div class="r-role">${esc(data.title)}</div>
+      <div class="r-meta">
+        <span>${esc(data.location)}</span>
+        <span>${esc(data.status)}</span>
+        <span>${esc(data.email)}</span>
+        <span>${esc(data.phone)}</span>
+        <span>${esc(data.linkedin)}</span>
+        <span>${esc(data.availtag)}</span>
+      </div>
+    </div>
+
+    <section class="r-section" style="margin-top:36px;">
+      <div class="r-eyebrow">Summary</div>
+      <p class="r-summary">${esc(data.summary)}</p>
+    </section>
+
+    <section class="r-section">
+      <div class="r-eyebrow">Strengths</div>
+      <div class="r-strengths">
+        ${data.strengths.map(s=>`<div class="r-strength"><b>${esc(s.title)}</b>${esc(s.body)}</div>`).join('')}
+      </div>
+    </section>
+
+    <section class="r-section">
+      <div class="r-eyebrow">Experience</div>
+      <div class="r-rail">
+        ${data.roles.map(r=>`
+          <div class="r-role-block">
+            <div class="r-role-row">
+              <div><span class="r-role-title">${esc(r.title)}</span> <span class="r-role-company">— ${esc(r.company)}</span></div>
+              <div class="r-role-dates">${esc(r.dates)} · ${esc(r.location)}</div>
+            </div>
+            <ul class="r-role-bullets">
+              ${r.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}
+            </ul>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="r-section">
+      <div class="r-eyebrow">Skills</div>
+      <div class="r-skills-grid">
+        <div class="r-skill-label">Communication</div><div class="r-skill-value">${esc(data.skillComm)}</div>
+        <div class="r-skill-label">Technical</div><div class="r-skill-value">${esc(data.skillTech)}</div>
+        <div class="r-skill-label">Languages</div><div class="r-skill-value">${esc(data.skillLang)}</div>
+      </div>
+    </section>
+
+    <div class="r-footer-row">
+      <div class="r-foot-card">
+        <div class="r-eyebrow">Education</div>
+        <p>${esc(data.education)}</p>
+      </div>
+      <div class="r-foot-card">
+        <div class="r-eyebrow">Availability</div>
+        <p>${esc(data.availnote)}</p>
+      </div>
+    </div>
+  `;
+  document.getElementById('sheet').innerHTML = html;
+  document.getElementById('print-sheet').innerHTML = html;
+}
+
+function update(){
+  readFormIntoData();
+  renderSheet();
+  saveData();
+}
+
+function setStyle(s, doSave=true){
+  data.style = s;
+  document.querySelectorAll('.style-btn').forEach(b=>b.classList.toggle('active', b.dataset.style===s));
+  document.getElementById('sheet').className = 'sheet' + (s==='b' ? ' style-b' : '');
+  document.getElementById('print-sheet').className = 'print-sheet sheet' + (s==='b' ? ' style-b' : '');
+  if(doSave){ saveData(); }
+}
+
+function exportPDF(){
+  window.print();
+}
+
+loadData();
+</script>
+
+</body>
+</html>
